@@ -41,6 +41,7 @@ type Pengguna struct {
 	Nama         string    `json:"nama"`
 	PasswordHash string    `json:"-"`
 	Peran        string    `json:"peran"`
+	Jabatan      string    `json:"jabatan"`
 	Aktif        bool      `json:"aktif"`
 	TokenVersi   int       `json:"-"`
 	DibuatPada   time.Time `json:"dibuat_pada"`
@@ -52,9 +53,13 @@ func (s *Store) CountPengguna(ctx context.Context) (int, error) {
 	return n, err
 }
 
-func (s *Store) CreatePengguna(ctx context.Context, username, nama, hash, peran string) error {
-	_, err := s.DB.Exec(ctx, `INSERT INTO pengguna (username, nama, password_hash, peran) VALUES ($1,$2,$3,$4)`,
-		username, nama, hash, peran)
+func (s *Store) CreatePengguna(ctx context.Context, username, nama, hash, peran string, jabatan ...string) error {
+	jab := ""
+	if len(jabatan) > 0 {
+		jab = jabatan[0]
+	}
+	_, err := s.DB.Exec(ctx, `INSERT INTO pengguna (username, nama, password_hash, peran, jabatan) VALUES ($1,$2,$3,$4,$5)`,
+		username, nama, hash, peran, jab)
 	if isUnique(err) {
 		return ErrConflict
 	}
@@ -63,28 +68,28 @@ func (s *Store) CreatePengguna(ctx context.Context, username, nama, hash, peran 
 
 func (s *Store) PenggunaByUsername(ctx context.Context, username string) (*Pengguna, error) {
 	p := &Pengguna{}
-	err := s.DB.QueryRow(ctx, `SELECT id, username, nama, password_hash, peran, aktif, token_versi, dibuat_pada
+	err := s.DB.QueryRow(ctx, `SELECT id, username, nama, password_hash, peran, jabatan, aktif, token_versi, dibuat_pada
 		FROM pengguna WHERE lower(username)=lower($1) AND aktif`, username).
-		Scan(&p.ID, &p.Username, &p.Nama, &p.PasswordHash, &p.Peran, &p.Aktif, &p.TokenVersi, &p.DibuatPada)
+		Scan(&p.ID, &p.Username, &p.Nama, &p.PasswordHash, &p.Peran, &p.Jabatan, &p.Aktif, &p.TokenVersi, &p.DibuatPada)
 	return p, notFound(err)
 }
 
 func (s *Store) ListPengguna(ctx context.Context) ([]Pengguna, error) {
-	rows, err := s.DB.Query(ctx, `SELECT id, username, nama, peran, aktif, dibuat_pada FROM pengguna ORDER BY username`)
+	rows, err := s.DB.Query(ctx, `SELECT id, username, nama, peran, jabatan, aktif, dibuat_pada FROM pengguna ORDER BY username`)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Pengguna, error) {
 		var p Pengguna
-		err := r.Scan(&p.ID, &p.Username, &p.Nama, &p.Peran, &p.Aktif, &p.DibuatPada)
+		err := r.Scan(&p.ID, &p.Username, &p.Nama, &p.Peran, &p.Jabatan, &p.Aktif, &p.DibuatPada)
 		return p, err
 	})
 }
 
 // UpdatePengguna mengubah nama/peran/status. Token dicabut agar perubahan langsung berlaku.
-func (s *Store) UpdatePengguna(ctx context.Context, id int, nama, peran string, aktif bool) error {
-	tag, err := s.DB.Exec(ctx, `UPDATE pengguna SET nama=$2, peran=$3, aktif=$4,
-		token_versi = token_versi + CASE WHEN aktif <> $4 OR peran <> $3 THEN 1 ELSE 0 END WHERE id=$1`, id, nama, peran, aktif)
+func (s *Store) UpdatePengguna(ctx context.Context, id int, nama, jabatan, peran string, aktif bool) error {
+	tag, err := s.DB.Exec(ctx, `UPDATE pengguna SET nama=$2, peran=$3, aktif=$4, jabatan=$5,
+		token_versi = token_versi + CASE WHEN aktif <> $4 OR peran <> $3 THEN 1 ELSE 0 END WHERE id=$1`, id, nama, peran, aktif, jabatan)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}

@@ -44,7 +44,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Store.Audit(r.Context(), p.ID, "login", "pengguna", p.Username, "", ip)
-	writeJSON(w, 200, map[string]any{"token": tok, "id": p.ID, "username": p.Username, "nama": p.Nama, "peran": p.Peran})
+	writeJSON(w, 200, map[string]any{"token": tok, "id": p.ID, "username": p.Username, "nama": p.Nama, "peran": p.Peran, "jabatan": p.Jabatan})
 }
 
 // logout mencabut semua token milik pengguna (semua perangkat ikut keluar).
@@ -86,7 +86,7 @@ func (s *Server) listPengguna(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createPengguna(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Username, Nama, Password, Peran string }
+	var in struct{ Username, Nama, Password, Peran, Jabatan string }
 	if decode(r, &in) != nil || strings.TrimSpace(in.Username) == "" || strings.TrimSpace(in.Nama) == "" {
 		writeErr(w, 400, "username dan nama wajib diisi")
 		return
@@ -104,7 +104,7 @@ func (s *Server) createPengguna(w http.ResponseWriter, r *http.Request) {
 		internalErr(w, err)
 		return
 	}
-	if err := s.Store.CreatePengguna(r.Context(), strings.TrimSpace(in.Username), strings.TrimSpace(in.Nama), hash, in.Peran); err != nil {
+	if err := s.Store.CreatePengguna(r.Context(), strings.TrimSpace(in.Username), strings.TrimSpace(in.Nama), hash, in.Peran, strings.TrimSpace(in.Jabatan)); err != nil {
 		storeErr(w, err, "username sudah dipakai")
 		return
 	}
@@ -115,8 +115,8 @@ func (s *Server) createPengguna(w http.ResponseWriter, r *http.Request) {
 func (s *Server) updatePengguna(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathInt(r, "id")
 	var in struct {
-		Nama, Peran string
-		Aktif       bool
+		Nama, Peran, Jabatan string
+		Aktif                bool
 	}
 	if !ok || decode(r, &in) != nil || strings.TrimSpace(in.Nama) == "" || !validPeran(in.Peran) {
 		writeErr(w, 400, "data tidak valid")
@@ -133,7 +133,7 @@ func (s *Server) updatePengguna(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if err := s.Store.UpdatePengguna(r.Context(), int(id), strings.TrimSpace(in.Nama), in.Peran, in.Aktif); err != nil {
+	if err := s.Store.UpdatePengguna(r.Context(), int(id), strings.TrimSpace(in.Nama), strings.TrimSpace(in.Jabatan), in.Peran, in.Aktif); err != nil {
 		storeErr(w, err, "")
 		return
 	}

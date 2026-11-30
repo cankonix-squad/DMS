@@ -20,11 +20,14 @@ type Server struct {
 	StorageDir string
 	MaxUpload  int64 // byte
 	CORSOrigin string
+	PublicURL  string // alamat aplikasi untuk tautan QR verifikasi
 	// TrustedProxies: alamat reverse proxy yang boleh mengisi X-Forwarded-For.
 	TrustedProxies []*net.IPNet
 
 	loginIP   *loginLimiter
 	loginUser *loginLimiter
+	verifIP   *loginLimiter // pembatas tebakan kode verifikasi
+	ekstrak   chan struct{}
 }
 
 // Peran pengguna:
@@ -53,6 +56,8 @@ func validPeran(p string) bool {
 func (s *Server) Routes() http.Handler {
 	s.loginIP = newLoginLimiter(20, 15*time.Minute)
 	s.loginUser = newLoginLimiter(5, 15*time.Minute)
+	s.verifIP = newLoginLimiter(30, 15*time.Minute)
+	s.ekstrak = make(chan struct{}, 1)
 	if s.Auth.Check == nil {
 		s.Auth.Check = s.cekSesi
 	}
@@ -68,10 +73,17 @@ func (s *Server) Routes() http.Handler {
 		writeJSON(w, 200, map[string]string{"status": "ok"})
 	})
 	mux.HandleFunc("POST /api/auth/login", s.login)
+	mux.HandleFunc("GET /api/verifikasi/{kode}", s.verifikasi) // publik, untuk QR
 	mux.Handle("POST /api/auth/logout", semua(h(s.logout)))
 	mux.Handle("GET /api/me", semua(h(s.me)))
 
 	mux.Handle("GET /api/ringkasan", semua(h(s.ringkasan)))
+	mux.Handle("GET /api/statistik", semua(h(s.statistik)))
+	mux.Handle("GET /api/notifikasi", semua(h(s.listNotifikasi)))
+	mux.Handle("POST /api/notifikasi/{id}/baca", semua(h(s.bacaNotifikasi)))
+	mux.Handle("GET /api/alur", penulis(h(s.listAlur)))
+	mux.Handle("POST /api/alur", admin(h(s.simpanAlur)))
+	mux.Handle("PUT /api/alur/{id}", admin(h(s.simpanAlur)))
 	mux.Handle("GET /api/kategori", semua(h(s.listKategori)))
 	mux.Handle("GET /api/tag", semua(h(s.listTag)))
 

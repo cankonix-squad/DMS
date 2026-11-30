@@ -13,6 +13,7 @@ type Config struct {
 	StorageDir  string // folder penyimpanan file dokumen
 	MaxUploadMB int64
 	CORSOrigin  string
+	PublicURL   string // alamat aplikasi yang dibuka pengguna (dipakai di QR verifikasi)
 	// TrustedProxies: IP/CIDR reverse proxy yang boleh mengisi X-Forwarded-For (pisahkan dengan koma).
 	TrustedProxies string
 
@@ -34,6 +35,7 @@ func Load() (*Config, error) {
 		JWTSecret:      []byte(os.Getenv("JWT_SECRET")),
 		StorageDir:     env("STORAGE_DIR", "./data/files"),
 		CORSOrigin:     env("CORS_ORIGIN", "http://localhost:5173"),
+		PublicURL:      env("PUBLIC_URL", "http://localhost:5173"),
 		TrustedProxies: env("TRUSTED_PROXIES", "127.0.0.1,::1"),
 		AdminUsername:  env("ADMIN_USERNAME", "admin"),
 		AdminPassword:  os.Getenv("ADMIN_PASSWORD"),

@@ -21,6 +21,7 @@ services:
     environment:
       DATABASE_URL: postgres://dms:${DB_PASSWORD:-dms}@db:5432/dms?sslmode=disable
       CORS_ORIGIN: ""
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
       # backend hanya bisa dijangkau lewat nginx (jaringan internal docker)
       TRUSTED_PROXIES: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
     volumes:

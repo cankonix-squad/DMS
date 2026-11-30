@@ -117,10 +117,21 @@ func (s *Server) getDokumen(w http.ResponseWriter, r *http.Request) {
 		versi = versi[:1]
 	}
 	var riwayat []store.Persetujuan
+	bisaPutus := false
 	if c.Peran != Viewer {
-		if riwayat, err = s.Store.ListPersetujuan(r.Context(), store.FilterPersetujuan{DokumenID: d.ID}); err != nil {
+		if riwayat, err = s.Store.ListPersetujuan(r.Context(), store.FilterPersetujuan{DokumenID: d.ID}); err == nil {
+			err = s.Store.IsiTahap(r.Context(), riwayat)
+		}
+		if err != nil {
 			internalErr(w, err)
 			return
+		}
+		for _, p := range riwayat {
+			if p.Status == "menunggu" {
+				if m, err := s.Store.PengajuanMenunggu(r.Context(), p.ID); err == nil {
+					bisaPutus = bolehPutus(c, m)
+				}
+			}
 		}
 	}
 	var jejak []store.Jejak
@@ -129,7 +140,7 @@ func (s *Server) getDokumen(w http.ResponseWriter, r *http.Request) {
 	}
 	s.Store.Audit(r.Context(), c.UserID, "lihat_dokumen", "dokumen", strconv.FormatInt(d.ID, 10), "", s.clientIP(r))
 	writeJSON(w, 200, map[string]any{"dokumen": d, "versi": versi, "persetujuan": riwayat, "jejak": jejak,
-		"boleh_ubah": bolehUbah(c, d), "pratinjau": bisaPratinjau(d.Mime)})
+		"boleh_ubah": bolehUbah(c, d), "boleh_putus": bisaPutus, "pratinjau": bisaPratinjau(d.Mime)})
 }
 
 func (s *Server) createDokumen(w http.ResponseWriter, r *http.Request) {
@@ -161,6 +172,7 @@ func (s *Server) createDokumen(w http.ResponseWriter, r *http.Request) {
 		internalErr(w, err)
 		return
 	}
+	s.picuEkstraksi()
 	s.Store.Audit(r.Context(), c.UserID, "unggah_dokumen", "dokumen", strconv.FormatInt(id, 10), f.NamaFile, s.clientIP(r))
 	writeJSON(w, 201, map[string]any{"id": id})
 }
@@ -243,6 +255,7 @@ func (s *Server) addVersi(w http.ResponseWriter, r *http.Request) {
 		storeErr(w, err, "")
 		return
 	}
+	s.picuEkstraksi()
 	s.Store.Audit(r.Context(), c.UserID, "unggah_versi", "dokumen", strconv.FormatInt(d.ID, 10),
 		fmt.Sprintf("v%d %s", v, f.NamaFile), s.clientIP(r))
 	writeJSON(w, 201, map[string]any{"versi": v})
@@ -265,7 +278,12 @@ func (s *Server) fileVersi(w http.ResponseWriter, r *http.Request) {
 		storeErr(w, err, "")
 		return
 	}
-	fh, err := os.Open(s.pathFile(v.Path))
+	path, nama := v.Path, v.NamaFile
+	if v.PathSah != nil && r.URL.Query().Get("asli") != "1" {
+		path = *v.PathSah
+		nama = strings.TrimSuffix(v.NamaFile, ".pdf") + " (disahkan).pdf"
+	}
+	fh, err := os.Open(s.pathFile(path))
 	if err != nil {
 		internalErr(w, err)
 		return
@@ -281,7 +299,7 @@ func (s *Server) fileVersi(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Type", ctype)
-	w.Header().Set("Content-Disposition", mime.FormatMediaType(disp, map[string]string{"filename": v.NamaFile}))
+	w.Header().Set("Content-Disposition", mime.FormatMediaType(disp, map[string]string{"filename": nama}))
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox")
 	aksi := "unduh_dokumen"
 	if inline {

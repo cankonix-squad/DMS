@@ -47,8 +47,10 @@ func main() {
 		log.Fatal(err)
 	}
 	srv := &api.Server{Store: st, Auth: auth.NewManager(cfg.JWTSecret), StorageDir: cfg.StorageDir,
-		MaxUpload: cfg.MaxUploadMB << 20, CORSOrigin: cfg.CORSOrigin, TrustedProxies: proxies}
+		MaxUpload: cfg.MaxUploadMB << 20, CORSOrigin: cfg.CORSOrigin, PublicURL: cfg.PublicURL, TrustedProxies: proxies}
 	httpSrv := &http.Server{Addr: cfg.Addr, Handler: srv.Routes(), ReadHeaderTimeout: 10 * time.Second}
+	go srv.PekerjaEkstraksi(ctx)
+	go srv.SahkanTertunda(ctx)
 
 	go func() {
 		log.Printf("server berjalan di %s", cfg.Addr)

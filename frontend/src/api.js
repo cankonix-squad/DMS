@@ -54,6 +54,16 @@ export const api = {
   login: (username, password) => must(json('POST', '/api/auth/login', { username, password })),
   logout: () => json('POST', '/api/auth/logout').catch(() => {}),
   ringkasan: () => must(request('/api/ringkasan')),
+  statistik: () => must(request('/api/statistik')),
+  notifikasi: () => must(request('/api/notifikasi')),
+  bacaNotifikasi: (id) => must(json('POST', `/api/notifikasi/${id || 'semua'}/baca`)),
+  alur: (semua) => must(request('/api/alur' + (semua ? '?semua=1' : ''))),
+  simpanAlur: (a) => must(json(a.id ? 'PUT' : 'POST', a.id ? `/api/alur/${a.id}` : '/api/alur', a)),
+  verifikasi: (kode) => fetch(`${BASE}/api/verifikasi/${encodeURIComponent(kode)}`).then(async (r) => {
+    const b = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(b.error || `Gagal (${r.status})`)
+    return b
+  }),
   kategori: () => must(request('/api/kategori')),
   tag: () => must(request('/api/tag')),
   // ---- folder ----
@@ -68,8 +78,8 @@ export const api = {
   ubahDokumen: (id, meta) => must(json('PUT', `/api/dokumen/${id}`, meta)),
   hapusDokumen: (id) => must(json('DELETE', `/api/dokumen/${id}`)),
   unggahVersi: (id, catatan, file) => multipart(`/api/dokumen/${id}/versi`, { catatan }, file),
-  file: (id, versi, inline) => must(request(`/api/dokumen/${id}/versi/${versi}/file${inline ? '?inline=1' : ''}`)),
-  ajukan: (id, catatan) => must(json('POST', `/api/dokumen/${id}/ajukan`, { catatan })),
+  file: (id, versi, inline, asli) => must(request(`/api/dokumen/${id}/versi/${versi}/file?` + qs({ inline: inline ? 1 : '', asli: asli ? 1 : '' }))),
+  ajukan: (id, catatan, alurId) => must(json('POST', `/api/dokumen/${id}/ajukan`, { catatan, alur_id: alurId ? Number(alurId) : 0 })),
   // ---- persetujuan ----
   persetujuan: (params) => must(request('/api/persetujuan?' + qs(params))),
   putuskan: (id, keputusan, catatan) => must(json('POST', `/api/persetujuan/${id}/putuskan`, { keputusan, catatan })),
@@ -99,6 +109,8 @@ export const ukuran = (b) => {
   if (b < 1073741824) return `${(b / 1048576).toFixed(1)} MB`
   return `${(b / 1073741824).toFixed(2)} GB`
 }
+
+export const formatKode = (k) => (k || '').replace(/-/g, '').toUpperCase().match(/.{1,4}/g)?.join('-') || ''
 
 export const tgl = (s) => s ? new Date(s).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-'
 

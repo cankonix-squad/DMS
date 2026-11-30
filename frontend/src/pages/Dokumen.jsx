@@ -3,6 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api, bisaTulis, peran, tgl, ukuran } from '../api'
 import { FileIcon, Modal, Status, TagInput, parseTags } from '../components/ui'
 
+// sorot: escape HTML dari cuplikan server, lalu ubah penanda «…» menjadi <mark>.
+const sorot = (t) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  .replace(/«/g, '<mark>').replace(/»/g, '</mark>')
+
 export default function Dokumen() {
   const [sp, setSp] = useSearchParams()
   const folderId = sp.get('folder') || ''
@@ -50,7 +54,7 @@ export default function Dokumen() {
       </div>
 
       <div className="card filters">
-        <input className="grow" placeholder="Cari judul, deskripsi, nama file, atau tag…" value={cari.q} onChange={set('q')} />
+        <input className="grow" placeholder="Cari judul, tag, atau isi dokumen (PDF, Word, Excel)…" value={cari.q} onChange={set('q')} />
         {peran() !== 'viewer' && (
           <select value={cari.status} onChange={set('status')}>
             <option value="">Semua status</option>
@@ -96,6 +100,7 @@ export default function Dokumen() {
             {dok.map((d) => (
               <tr key={d.id}>
                 <td><FileIcon mime={d.mime} /> <Link to={`/dokumen/${d.id}`}><b>{d.judul}</b></Link>
+                  {d.cuplikan && <div className="snippet" dangerouslySetInnerHTML={{ __html: sorot(d.cuplikan) }} />}
                   <div className="muted">{d.nama_file} · v{d.versi_terkini}{d.tags.length > 0 && ' · '}{d.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div></td>
                 <td><Status s={d.status} /></td>
                 <td>{d.kategori || <span className="muted">-</span>}</td>
