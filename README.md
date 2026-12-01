@@ -74,6 +74,15 @@ Buka http://localhost:8000 dan login dengan `admin` / ADMIN_PASSWORD.
 
 ## Menjalankan untuk pengembangan
 
+Cara cepat (database lokal embedded + backend + frontend sekaligus, berhenti dengan Ctrl+C):
+
+```bash
+./scripts/dev.sh    # http://localhost:5173, log di backend/data/logs/
+```
+
+Skrip memakai Postgres embedded di `scripts/devdb` (port 55433) dan port backend dari `ADDR` di `.env`.
+Cara manual:
+
 Butuh Go 1.26+, Node.js 20+, dan PostgreSQL 14+.
 
 ```bash
