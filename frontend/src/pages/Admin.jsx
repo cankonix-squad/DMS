@@ -72,7 +72,7 @@ function FormPengguna({ p, onClose, onDone }) {
       <form onSubmit={submit} className="form">
         {baru && <label>Username<input value={m.username} onChange={set('username')} required autoFocus /></label>}
         <label>Nama<input value={m.nama} onChange={set('nama')} required /></label>
-        <label>Jabatan<input value={m.jabatan} onChange={set('jabatan')} placeholder="mis. Kepala Dinas" /></label>
+        <label>Jabatan<input value={m.jabatan} onChange={set('jabatan')} placeholder="mis. QA Manager" /></label>
         {baru && <label>Password<input type="password" value={m.password} onChange={set('password')} minLength={8} required autoComplete="new-password" /></label>}
         <label>Peran
           <select value={m.peran} onChange={set('peran')}>

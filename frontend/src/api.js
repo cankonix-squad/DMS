@@ -1,10 +1,15 @@
-// Klien API sederhana. Token disimpan di sessionStorage (hilang saat tab ditutup).
+// Klien API sederhana.
 const BASE = import.meta.env.VITE_API_URL || ''
 
+// "Ingat saya" menyimpan sesi di localStorage (tetap ada setelah browser ditutup, sampai token kedaluwarsa);
+// tanpa itu sesi disimpan di sessionStorage (hilang saat tab ditutup).
 export const session = {
-  get: () => JSON.parse(sessionStorage.getItem('sesi') || 'null'),
-  set: (s) => sessionStorage.setItem('sesi', JSON.stringify(s)),
-  clear: () => sessionStorage.removeItem('sesi'),
+  get: () => JSON.parse(sessionStorage.getItem('sesi') || localStorage.getItem('sesi') || 'null'),
+  set: (s, ingat = false) => {
+    session.clear()
+    ;(ingat ? localStorage : sessionStorage).setItem('sesi', JSON.stringify(s))
+  },
+  clear: () => { sessionStorage.removeItem('sesi'); localStorage.removeItem('sesi') },
 }
 
 export const peran = () => session.get()?.peran

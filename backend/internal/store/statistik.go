@@ -123,3 +123,14 @@ func (s *Store) VersiBelumDicap(ctx context.Context) ([]BelumDicap, error) {
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[BelumDicap])
 }
+
+// WaktuSah mengembalikan waktu pengesahan tercatat suatu versi (atau sekarang bila belum ada),
+// sehingga cap yang dibuat ulang tetap memuat waktu persetujuan yang sebenarnya.
+func (s *Store) WaktuSah(ctx context.Context, dokID int64, versi int) time.Time {
+	var t *time.Time
+	_ = s.DB.QueryRow(ctx, `SELECT disahkan_pada FROM dokumen_versi WHERE dokumen_id=$1 AND versi=$2`, dokID, versi).Scan(&t)
+	if t == nil {
+		return time.Now()
+	}
+	return t.Local()
+}

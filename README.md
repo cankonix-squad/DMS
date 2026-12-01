@@ -92,6 +92,20 @@ npm install
 npm run dev             # http://localhost:5173, /api diteruskan ke :8080
 ```
 
+## Data demo
+
+`scripts/demo/seed.mjs` mengisi contoh realistis (katering penerbangan Aerofood ACS): 7 akun dengan jabatan,
+2 alur persetujuan, 7 folder, dan 16 dokumen PDF dalam berbagai status, dengan tanggal tersebar ±11 bulan.
+
+```bash
+cd scripts/demo && npm install
+set -a; . ../../.env; set +a
+DEMO_PASSWORD=... STORAGE_DIR=/path/ke/backend/data/files node seed.mjs --reset   # menghapus semua data kecuali admin
+```
+
+Restart backend sesudahnya agar PDF yang disetujui dicap ulang dengan tanggal persetujuannya.
+Nama klien dan logo diatur di `frontend/src/brand.js` dan `frontend/src/components/LogoBrand.jsx`.
+
 ## Struktur
 
 ```

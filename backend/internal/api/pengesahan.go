@@ -44,7 +44,7 @@ func (s *Server) sahkan(ctx context.Context, dokID int64, versi int, kode string
 	}
 	h := sha256.New()
 	cw := &hitung{}
-	info := pengesahan.Info{Kode: kode, URL: s.urlVerifikasi(kode), Penyetuju: s.Store.NamaJabatan(ctx, penyetuju), Waktu: time.Now()}
+	info := pengesahan.Info{Kode: kode, URL: s.urlVerifikasi(kode), Penyetuju: s.Store.NamaJabatan(ctx, penyetuju), Waktu: s.Store.WaktuSah(ctx, dokID, versi)}
 	err = pengesahan.Cap(ctx, in, io.MultiWriter(out, h, cw), info)
 	if cerr := out.Close(); err == nil {
 		err = cerr

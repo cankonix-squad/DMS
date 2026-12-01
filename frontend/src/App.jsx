@@ -1,4 +1,5 @@
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import LogoBrand from './components/LogoBrand'
 import { api, session, bisaTulis, LABEL_PERAN } from './api'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
@@ -25,7 +26,7 @@ function Layout({ children }) {
     <>
       <header className="topbar">
         <div className="brand-wrap">
-          <img className="logo-mark" src="/favicon.svg" alt="" />
+          <LogoBrand />
           <div className="brand">
             <strong>DMS</strong>
             <span>Document Management System</span>

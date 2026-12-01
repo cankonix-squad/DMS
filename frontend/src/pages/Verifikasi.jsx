@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, formatKode, tgl } from '../api'
+import { BRAND } from '../brand'
+import LogoBrand from '../components/LogoBrand'
 
 // Halaman publik (tanpa login) yang dibuka dari QR code pada dokumen bercap.
 export default function Verifikasi() {
@@ -22,8 +24,8 @@ export default function Verifikasi() {
   return (
     <div className="verif">
       <header className="verif-head">
-        <img src="/favicon.svg" alt="" />
-        <div><b>Verifikasi Dokumen</b><span>Document Management System</span></div>
+        <LogoBrand />
+        <div><b>Verifikasi Dokumen</b><span>{BRAND.aplikasi}</span></div>
       </header>
       <main className="verif-main">
         {!v && !err && <p className="muted">Memeriksa kode…</p>}
