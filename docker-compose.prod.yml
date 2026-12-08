@@ -1,0 +1,65 @@
+name: dms
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dms
+      POSTGRES_DB: dms
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+      TZ: Asia/Jakarta
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U dms -d dms']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  backend:
+    image: dms-backend:${RELEASE_SHA:?required}
+    build: ./backend
+    restart: unless-stopped
+    env_file: ${DMS_ENV_FILE:?required}
+    environment:
+      DATABASE_URL: postgres://dms:${DB_PASSWORD:?required}@db:5432/dms?sslmode=disable
+      STORAGE_DIR: /data/files
+      PUBLIC_URL: https://dms.cankonix.com
+      CORS_ORIGIN: https://dms.cankonix.com
+      TRUSTED_PROXIES: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
+    volumes:
+      - files:/data/files
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  frontend:
+    image: dms-frontend:${RELEASE_SHA:?required}
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [default, proxy]
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: cankonix-proxy
+      traefik.http.routers.dms.rule: Host(`dms.cankonix.com`)
+      traefik.http.routers.dms.entrypoints: websecure
+      traefik.http.routers.dms.tls.certresolver: letsencrypt
+      traefik.http.services.dms.loadbalancer.server.port: '80'
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+networks:
+  proxy:
+    external: true
+    name: cankonix-proxy
+volumes:
+  pgdata:
+  files:
